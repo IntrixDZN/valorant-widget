@@ -2,9 +2,10 @@
 <meta charset="utf-8">
 <title>Valorant: мой ранг</title>
 <style>
-:root{--accent:#5cf2c2;--bg:#171a2e;--side:#252a4a;--text:#f4f6ff;--muted:#9aa3cc;--loss:#ff7a8a}
+:root{--accent:#8b929c;--win:#3ddc84;--bg:#14161f;--side:#20232f;--text:#f4f6ff;--muted:#9aa3cc;--loss:#ff7a8a}
 body{margin:0;background:transparent;font-family:'Bahnschrift','Segoe UI',system-ui,sans-serif;color:var(--text)}
-#w{display:flex;width:350px;background:var(--bg);clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,0 100%)}
+#glow{width:350px;margin:18px;filter:drop-shadow(0 0 10px var(--accent))}
+#w{display:flex;background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 18%,var(--bg)),var(--bg) 70%);clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,0 100%)}
 #side{width:92px;background:var(--side);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-bottom:4px solid var(--accent)}
 img{width:64px;height:64px}
 #rr{font-size:16px}
@@ -15,9 +16,9 @@ img{width:64px;height:64px}
 #dots{display:flex;gap:4px;margin-top:6px;min-height:6px}
 #dots i{flex:1;max-width:22px;height:6px}
 </style>
-<div id="w"><div id="side"><img id="c" alt=""><div id="rr"></div></div>
+<div id="glow"><div id="w"><div id="side"><img id="c" alt=""><div id="rr"></div></div>
 <div id="i"><div id="r">Загрузка...</div><div id="lb"></div><div id="pk"></div>
-<div id="today"><span id="ch"></span><span id="wl"></span></div><div id="dots"></div></div></div>
+<div id="today"><span id="ch"></span><span id="wl"></span></div><div id="dots"></div></div></div></div>
 <script>
 // Настройки берутся из ссылки после #: key, name, tag, region
 const q = new URLSearchParams(location.hash.slice(1));
@@ -42,9 +43,12 @@ async function load() {
     $('r').textContent = cur.tier.name;
     $('rr').textContent = cur.rr + ' RR';
     $('pk').textContent = 'Пик: ' + (peak?.tier?.name || 'нет данных') +
-      (peak?.season?.short ? ' (' + peak.season.short + ')' : '');
+      (peak?.rr > 0 ? ', ' + peak.rr + ' RR' : '');
     const place = cur.leaderboard_placement?.rank;
-    $('lb').textContent = place ? '#' + place + ' в ладдере' : 'Вне таблицы лидеров';
+    $('lb').textContent = place ? '#' + place : '';
+    // цвет по рангу: id тира 3–5 Iron ... 24–26 Immortal, 27 Radiant
+    const colors = ['#8b929c','#8b929c','#c08457','#cfd8e3','#f2c14e','#3fd0d4','#c084fc','#3ddc84','#ff4655','#fff1a8'];
+    document.documentElement.style.setProperty('--accent', colors[Math.floor(cur.tier.id / 3)] || colors[0]);
     try {
       const h = await fetch(url.replace('/v3/mmr/', '/v2/mmr-history/'), {headers: {Authorization: q.get('key')}});
       if (h.ok) {
@@ -53,12 +57,12 @@ async function load() {
           .filter(g => new Date(g.date).toDateString() === day)
           .sort((x, y) => new Date(x.date) - new Date(y.date));
         const sum = games.reduce((n, g) => n + g.last_change, 0);
-        $('ch').textContent = 'Сегодня ' + (sum > 0 ? '+' : '') + sum + ' RR';
-        $('wl').textContent = games.filter(g => g.last_change > 0).length + ' побед, ' +
-          games.filter(g => g.last_change < 0).length + ' пораж.';
+        $('ch').textContent = 'Сегодня ' + (sum > 0 ? '+' : sum === 0 ? '±' : '') + sum + ' RR';
+        $('wl').textContent = 'W/L ' + games.filter(g => g.last_change > 0).length + '-' +
+          games.filter(g => g.last_change < 0).length;
         $('dots').replaceChildren(...games.slice(-12).map(g => {
           const d = document.createElement('i');
-          d.style.background = g.last_change > 0 ? 'var(--accent)' : g.last_change < 0 ? 'var(--loss)' : 'var(--muted)';
+          d.style.background = g.last_change > 0 ? 'var(--win)' : g.last_change < 0 ? 'var(--loss)' : 'var(--muted)';
           return d;
         }));
       }
