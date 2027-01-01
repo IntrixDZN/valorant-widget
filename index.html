@@ -5,10 +5,11 @@
 <style>
 :root{--accent:#ff7c7e;--fill:0px}
 body{margin:0;padding:10px 30px 60px;background:transparent;font-family:'Wix Madefor Display','Segoe UI',sans-serif;color:#fff}
-#card{position:relative;width:350px;height:160px;box-sizing:border-box;overflow:hidden;border:1.2px solid #ffffff1f;border-bottom-color:var(--edge,var(--accent));border-radius:24px;background:#141417;
-  box-shadow:0 47px 100px -66px color-mix(in srgb,var(--edge,var(--accent)) 30%,transparent),0 20px 40px -24px color-mix(in srgb,var(--edge,var(--accent)) 40%,transparent)}
-#bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35}
-#shine{position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 60px 60px -40px #ffffff40,inset 0 6px 12px #ffffff33}
+#card{position:relative;width:350px;height:160px;box-sizing:border-box;overflow:hidden;border:1px solid #ffffff33;border-radius:24px;
+  background:linear-gradient(180deg,rgba(38,38,42,.78),rgba(18,18,21,.82));
+  box-shadow:0 11px 60px #ffffff14,0 20px 40px #ffffff0a}
+#shine{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  box-shadow:inset 0 1px 1px #ffffff40,inset 0 22px 30px -20px #ffffff30,inset 0 0 18px #ffffff0d}
 #label,#rank,#track,#rr{position:absolute;left:23.6px}
 #label{top:26.6px;font-size:16px;font-weight:500;letter-spacing:.08em;color:#ffffffcc}
 #rank{top:50px;display:flex;align-items:center;gap:10px;height:50px}
@@ -20,7 +21,6 @@ body{margin:0;padding:10px 30px 60px;background:transparent;font-family:'Wix Mad
 #rr{left:269.6px;top:104.6px;font-size:18px;font-weight:600;color:#ffffffe6;white-space:nowrap}
 </style>
 <div id="card">
-  <img id="bg" src="bg.gif" alt="">
   <div id="label">Current Rank</div>
   <div id="rank"><img id="icon" alt=""><div id="name">Loading...</div></div>
   <div id="track"><div id="bar"></div></div><div id="rr"></div>
@@ -88,30 +88,6 @@ async function load() {
     if (!ok) $('name').textContent = 'No connection';
   }
 }
-// цвет нижней обводки и тени берётся из первого кадра bg.gif:
-// чем насыщеннее и ярче пиксель, тем больше его вес
-function pickColor() {
-  try {
-    const c = document.createElement('canvas');
-    c.width = c.height = 40;
-    const x = c.getContext('2d');
-    x.drawImage($('bg'), 0, 0, 40, 40);
-    const p = x.getImageData(0, 0, 40, 40).data;
-    let r = 0, g = 0, b = 0, sum = 0;
-    for (let i = 0; i < p.length; i += 4) {
-      const max = Math.max(p[i], p[i+1], p[i+2]), min = Math.min(p[i], p[i+1], p[i+2]);
-      const w = (max - min) ** 2 * (p[i+3] / 255);
-      r += p[i] * w; g += p[i+1] * w; b += p[i+2] * w; sum += w;
-    }
-    if (!sum) return;  // серая гифка: остаётся цвет ранга
-    const k = 255 / Math.max(r / sum, g / sum, b / sum);
-    document.documentElement.style.setProperty('--edge',
-      'rgb(' + [r, g, b].map(v => Math.round(v / sum * k)).join(',') + ')');
-  } catch (e) {}
-}
-$('bg').addEventListener('load', pickColor);
-$('bg').addEventListener('error', () => $('bg').remove());
-if ($('bg').complete && $('bg').naturalWidth) pickColor();
 addEventListener('hashchange', () => location.reload());
 setInterval(load, 60000);
 load();
