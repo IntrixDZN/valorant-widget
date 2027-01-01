@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Valorant: мой ранг</title>
+<style>
+:root{--accent:#ff4655;--bg:rgba(18,20,24,.88);--text:#fff;--muted:#b8bec8}
+body{margin:0;background:transparent;font-family:'Segoe UI',system-ui,sans-serif}
+#w{display:flex;gap:14px;align-items:center;width:320px;padding:12px;border-radius:14px;background:var(--bg);color:var(--text)}
+img{width:72px;height:72px}
+#i{flex:1}
+#r{font-size:21px;font-weight:700}
+#s{display:flex;justify-content:space-between;font-size:15px;color:var(--muted);margin:3px 0 8px}
+#bar{height:6px;background:#ffffff30;border-radius:3px;overflow:hidden}
+#p{height:100%;width:0;background:var(--accent)}
+.x{font-size:14px;color:var(--muted);margin-top:6px}
+</style>
+<div id="w"><img id="c" alt=""><div id="i"><div id="r">Загрузка...</div>
+<div id="s"><span id="rr"></span><span id="ch"></span></div><div id="bar"><div id="p"></div></div>
+<div class="x" id="pk"></div><div class="x" id="lb"></div></div></div>
+<script>
+// Настройки берутся из ссылки после #: key, name, tag, region
+const q = new URLSearchParams(location.hash.slice(1));
+const $ = id => document.getElementById(id);
+let icons = null, ok = false;
+
+async function load() {
+  if (!q.get('key') || !q.get('name') || !q.get('tag')) {
+    $('r').textContent = 'Добавь настройки в ссылку';
+    return;
+  }
+  try {
+    const url = 'https://api.henrikdev.xyz/valorant/v3/mmr/' + (q.get('region') || 'eu') + '/pc/' +
+      encodeURIComponent(q.get('name')) + '/' + encodeURIComponent(q.get('tag'));
+    const res = await fetch(url, {headers: {Authorization: q.get('key')}});
+    if (!res.ok) {
+      if (!ok) $('r').textContent = 'Ошибка API ' + res.status;
+      return;
+    }
+    const data = (await res.json()).data, cur = data.current, peak = data.peak;
+    ok = true;
+    $('r').textContent = cur.tier.name;
+    $('rr').textContent = cur.rr + ' RR';
+    $('ch').textContent = (cur.last_change > 0 ? '+' : '') + cur.last_change + ' за игру';
+    $('ch').style.color = cur.last_change >= 0 ? '#4ee08a' : '#ff7b85';
+    $('p').style.width = Math.min(100, cur.rr) + '%';
+    $('pk').textContent = 'Пик: ' + (peak?.tier?.name || 'нет данных') +
+      (peak?.season?.short ? ' (' + peak.season.short + ')' : '');
+    const place = cur.leaderboard_placement?.rank;
+    $('lb').textContent = 'Место в ладдере: ' + (place ? '#' + place : 'нет');
+    try {
+      if (!icons) {
+        const sets = (await (await fetch('https://valorant-api.com/v1/competitivetiers')).json()).data;
+        icons = sets[sets.length - 1].tiers;
+      }
+      const icon = icons.find(t => t.tier === cur.tier.id)?.largeIcon;
+      if (icon) $('c').src = icon;
+    } catch (e) {}
+  } catch (e) {
+    if (!ok) $('r').textContent = 'Нет связи с API';
+  }
+}
+addEventListener('hashchange', () => location.reload());
+setInterval(load, 60000);
+load();
+</script>
