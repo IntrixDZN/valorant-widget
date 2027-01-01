@@ -1,33 +1,51 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Valorant: мой ранг</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&display=swap">
 <style>
-:root{--accent:#8b929c;--win:#3ddc84;--bg:#14161f;--side:#20232f;--text:#f4f6ff;--muted:#9aa3cc;--loss:#ff7a8a}
-body{margin:0;background:transparent;font-family:'Bahnschrift','Segoe UI',system-ui,sans-serif;color:var(--text)}
-#glow{width:350px;margin:18px;filter:drop-shadow(0 0 10px var(--accent))}
-#w{display:flex;background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 18%,var(--bg)),var(--bg) 70%);clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,0 100%)}
-#side{width:92px;background:var(--side);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-bottom:4px solid var(--accent)}
-img{width:64px;height:64px}
-#rr{font-size:16px}
-#i{flex:1;padding:12px 16px}
-#r{font-size:24px;font-weight:700}
-#lb,#pk{font-size:14px;color:var(--muted)}
-#today{display:flex;justify-content:space-between;margin-top:12px;font-size:15px}
-#dots{display:flex;gap:4px;margin-top:6px;min-height:6px}
-#dots i{flex:1;max-width:22px;height:6px}
+:root{--accent:#ff7c7e;--fill:12px}
+body{margin:0;background:transparent;font-family:'Wix Madefor Display','Segoe UI',sans-serif;color:#fff}
+#card{position:relative;width:350px;height:160px;box-sizing:border-box;overflow:hidden;border:1px solid #ffffff24;border-radius:30px;
+  background:linear-gradient(180deg,rgba(20,20,23,.7),rgba(0,0,0,.7)),rgba(20,20,23,.4)}
+.glow{position:absolute;width:321px;height:277px;pointer-events:none;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 38%,transparent),transparent);
+  animation:2s cubic-bezier(.55,0,.45,1) infinite alternate}
+#gl{left:-153px;top:-37px;animation-name:left}
+#gr{left:113px;top:36px;animation-name:right}
+@keyframes left{from{transform:none}to{transform:translate(40px,-24px) scale(1.15)}}
+@keyframes right{from{transform:translate(0,-24px) scale(1.12)}to{transform:translate(-40px,0)}}
+#info{position:absolute;left:24px;top:21px;width:297px;z-index:1}
+#label{font-size:16px;font-weight:500;letter-spacing:.08em;color:#ffffff73}
+#rank{display:flex;align-items:center;gap:10px;margin:4px 0 16px;height:50px}
+#icon{width:48px;height:48px;display:none}
+#name{font-size:40px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+#row{display:flex;align-items:center;gap:12px}
+#track{width:232px;height:6px;border-radius:3px;background:#ffffff1a}
+#bar{height:6px;width:var(--fill);border-radius:3px;box-shadow:0 0 10px var(--accent);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 60%,transparent),color-mix(in srgb,var(--accent) 65%,#fff));
+  animation:grow 2s linear infinite}
+@keyframes grow{from{width:12px}to{width:var(--fill)}}
+#rr{font-size:18px;font-weight:600;color:#ffffffe6;white-space:nowrap}
 </style>
-<div id="glow"><div id="w"><div id="side"><img id="c" alt=""><div id="rr"></div></div>
-<div id="i"><div id="r">Загрузка...</div><div id="lb"></div><div id="pk"></div>
-<div id="today"><span id="ch"></span><span id="wl"></span></div><div id="dots"></div></div></div></div>
+<div id="card">
+  <div class="glow" id="gl"></div><div class="glow" id="gr"></div>
+  <div id="info">
+    <div id="label">Current Rank</div>
+    <div id="rank"><img id="icon" alt=""><div id="name">Loading...</div></div>
+    <div id="row"><div id="track"><div id="bar"></div></div><div id="rr"></div></div>
+  </div>
+</div>
 <script>
 // Настройки берутся из ссылки после #: key, name, tag, region
 const q = new URLSearchParams(location.hash.slice(1));
 const $ = id => document.getElementById(id);
+// цвет по id тира: 3–5 Iron ... 24–26 Immortal, 27 Radiant
+const colors = ['#8b929c','#8b929c','#c08457','#cfd8e3','#f2c14e','#3fd0d4','#c084fc','#3ddc84','#ff7c7e','#fff1a8'];
 let icons = null, ok = false;
 
 async function load() {
   if (!q.get('key') || !q.get('name') || !q.get('tag')) {
-    $('r').textContent = 'Добавь настройки в ссылку';
+    $('name').textContent = 'No settings';
     return;
   }
   try {
@@ -35,48 +53,26 @@ async function load() {
       encodeURIComponent(q.get('name')) + '/' + encodeURIComponent(q.get('tag'));
     const res = await fetch(url, {headers: {Authorization: q.get('key')}});
     if (!res.ok) {
-      if (!ok) $('r').textContent = 'Ошибка API ' + res.status;
+      if (!ok) $('name').textContent = 'Error ' + res.status;
       return;
     }
-    const data = (await res.json()).data, cur = data.current, peak = data.peak;
+    const cur = (await res.json()).data.current;
     ok = true;
-    $('r').textContent = cur.tier.name;
+    $('name').textContent = cur.tier.name;
     $('rr').textContent = cur.rr + ' RR';
-    $('pk').textContent = 'Пик: ' + (peak?.tier?.name || 'нет данных') +
-      (peak?.rr > 0 ? ', ' + peak.rr + ' RR' : '');
-    const place = cur.leaderboard_placement?.rank;
-    $('lb').textContent = place ? '#' + place : '';
-    // цвет по рангу: id тира 3–5 Iron ... 24–26 Immortal, 27 Radiant
-    const colors = ['#8b929c','#8b929c','#c08457','#cfd8e3','#f2c14e','#3fd0d4','#c084fc','#3ddc84','#ff4655','#fff1a8'];
-    document.documentElement.style.setProperty('--accent', colors[Math.floor(cur.tier.id / 3)] || colors[0]);
-    try {
-      const h = await fetch(url.replace('/v3/mmr/', '/v2/mmr-history/'), {headers: {Authorization: q.get('key')}});
-      if (h.ok) {
-        const day = new Date().toDateString();
-        const games = (await h.json()).data.history
-          .filter(g => new Date(g.date).toDateString() === day)
-          .sort((x, y) => new Date(x.date) - new Date(y.date));
-        const sum = games.reduce((n, g) => n + g.last_change, 0);
-        $('ch').textContent = 'Сегодня ' + (sum > 0 ? '+' : sum === 0 ? '±' : '') + sum + ' RR';
-        $('wl').textContent = 'W/L ' + games.filter(g => g.last_change > 0).length + '-' +
-          games.filter(g => g.last_change < 0).length;
-        $('dots').replaceChildren(...games.slice(-12).map(g => {
-          const d = document.createElement('i');
-          d.style.background = g.last_change > 0 ? 'var(--win)' : g.last_change < 0 ? 'var(--loss)' : 'var(--muted)';
-          return d;
-        }));
-      }
-    } catch (e) {}
+    const root = document.documentElement.style;
+    root.setProperty('--accent', colors[Math.floor(cur.tier.id / 3)] || colors[0]);
+    root.setProperty('--fill', Math.max(12, Math.min(100, cur.rr) * 2.32) + 'px');
     try {
       if (!icons) {
         const sets = (await (await fetch('https://valorant-api.com/v1/competitivetiers')).json()).data;
         icons = sets[sets.length - 1].tiers;
       }
-      const icon = icons.find(t => t.tier === cur.tier.id)?.largeIcon;
-      if (icon) $('c').src = icon;
+      const src = icons.find(t => t.tier === cur.tier.id)?.largeIcon;
+      if (src) { $('icon').src = src; $('icon').style.display = 'block'; }
     } catch (e) {}
   } catch (e) {
-    if (!ok) $('r').textContent = 'Нет связи с API';
+    if (!ok) $('name').textContent = 'No connection';
   }
 }
 addEventListener('hashchange', () => location.reload());
